@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fasting Journey Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Commissioner:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #0a0e1a;
+            --secondary-bg: #151b2e;
+            --accent-gold: #d4af37;
+            --accent-teal: #2dd4bf;
+            --text-primary: #f8fafc;    
+            --text-secondary: #94a3b8;
+            --glow-color: rgba(45, 212, 191, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Commissioner', sans-serif;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(45, 212, 191, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(212, 175, 55, 0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 600px;
+            width: 90%;
+            padding: 3rem;
+            background: var(--secondary-bg);
+            border-radius: 24px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.85; }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 2.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .timer-display {
+            text-align: center;
+            margin: 3rem 0;
+            position: relative;
+        }
+
+        .time {
+            font-family: 'Playfair Display', serif;
+            font-size: 4rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: var(--text-primary);
+            text-shadow: 0 0 20px var(--glow-color);
+            line-height: 1.2;
+            transition: all 0.3s ease;
+        }
+
+        .time.active {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                transform: scale(1);
+                text-shadow: 0 0 20px var(--glow-color);
+            }
+            50% { 
+                transform: scale(1.02);
+                text-shadow: 0 0 30px var(--glow-color), 0 0 40px rgba(45, 212, 191, 0.2);
+            }
+        }
+
+        .time-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0.5rem;
+        }
+
+        .progress-section {
+            margin: 2rem 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .progress-section.visible {
+            opacity: 1;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-gold));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .target-time {
+            color: var(--accent-gold);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            font-family: 'Commissioner', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-teal), #14b8a6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(45, 212, 191, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(45, 212, 191, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .input-group {
+            margin: 2rem 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Commissioner', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-teal);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.1);
+        }
+
+        .motivation {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(212, 175, 55, 0.08);
+            border-left: 3px solid var(--accent-gold);
+            border-radius: 8px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s ease;
+        }
+
+        .motivation.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .motivation-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-style: italic;
+            color: var(--accent-gold);
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--accent-teal);
+            margin-bottom: 0.3rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .milestone {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(45, 212, 191, 0.1);
+            border-radius: 12px;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .milestone.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .milestone-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .milestone-text {
+            font-weight: 500;
+            color: var(--accent-teal);
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 2rem 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .time {
+                font-size: 3rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Fasting Journey</h1>
+        <p class="subtitle">Your path to wellness and discipline</p>
+
+        <div class="timer-display">
+            <div class="time" id="timer">00:00:00</div>
+            <div class="time-label">Time Elapsed</div>
+        </div>
+
+        <div class="progress-section" id="progressSection">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+            <div class="progress-info">
+                <span id="progressPercent">0%</span>
+                <span class="target-time" id="targetDisplay">Target: Not set</span>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="targetTime">Set Your Goal (hours)</label>
+            <input type="number" id="targetTime" placeholder="e.g., 16 for 16 hours" min="1" step="0.5">
+        </div>
+
+        <div class="input-group">
+            <label for="previousTime">Already Started? Enter Hours Already Fasted</label>
+            <input type="number" id="previousTime" placeholder="e.g., 3.5 for 3 hours 30 minutes" min="0" step="0.1">
+            <small style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.5rem; display: block;">
+                Or set exact start time below
+            </small>
+        </div>
+
+        <div class="input-group">
+            <label for="customStartTime">Custom Start Date & Time</label>
+            <input type="datetime-local" id="customStartTime">
+            <small style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.5rem; display: block;">
+                Set when you actually started fasting
+            </small>
+        </div>
+
+        <div class="controls" id="controls">
+            <button class="btn-primary" id="startBtn">Start Fast</button>
+            <button class="btn-secondary" id="pauseBtn" style="display: none;">Pause</button>
+            <button class="btn-danger" id="resetBtn" style="display: none;">Reset</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="hoursCount">0.0</div>
+                <div class="stat-label">Hours Fasted</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="startTime">--:--</div>
+                <div class="stat-label">Start Time</div>
+            </div>
+        </div>
+
+        <div class="milestone" id="milestone">
+            <div class="milestone-icon">🎯</div>
+            <div class="milestone-text" id="milestoneText">Set a goal and start your journey!</div>
+        </div>
+
+        <div class="motivation" id="motivation">
+            <p class="motivation-text" id="motivationText">
+                "Discipline is choosing between what you want now and what you want most."
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let startTimestamp = null;
+        let pausedDuration = 0;
+        let timerInterval = null;
+        let isPaused = false;
+        let targetHours = 0;
+
+        const timerDisplay = document.getElementById('timer');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const targetTimeInput = document.getElementById('targetTime');
+        const previousTimeInput = document.getElementById('previousTime');
+        const customStartTimeInput = document.getElementById('customStartTime');
+        const hoursCountDisplay = document.getElementById('hoursCount');
+        const startTimeDisplay = document.getElementById('startTime');
+        const progressSection = document.getElementById('progressSection');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const targetDisplay = document.getElementById('targetDisplay');
+        const milestone = document.getElementById('milestone');
+        const milestoneText = document.getElementById('milestoneText');
+        const motivation = document.getElementById('motivation');
+        const motivationText = document.getElementById('motivationText');
+
+        const motivationalQuotes = [
+            "Discipline is choosing between what you want now and what you want most.",
+            "You are stronger than you think. Keep going!",
+            "Every hour is a victory. You're doing amazing!",
+            "Your body is healing, your mind is strengthening.",
+            "This too shall pass. Stay focused on your goal.",
+            "Greatness is built in moments like these.",
+            "You've come this far. Don't stop now!",
+            "Your future self will thank you for this discipline.",
+            "Hunger is temporary, but achievement lasts forever.",
+            "You're not just fasting, you're transforming."
+        ];
+
+        const milestones = {
+            4: { icon: '🌟', text: 'Great start! 4 hours completed!' },
+            8: { icon: '💪', text: 'Halfway to 16! You\'re doing fantastic!' },
+            12: { icon: '🔥', text: '12 hours! Your body is in fat-burning mode!' },
+            16: { icon: '🏆', text: 'Amazing! 16-hour fast completed!' },
+            20: { icon: '⭐', text: 'Incredible! 20 hours of discipline!' },
+            24: { icon: '👑', text: 'You\'re a champion! 24-hour fast achieved!' }
+        };
+
+        function formatTime(milliseconds) {
+            const totalSeconds = Math.floor(milliseconds / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function formatHours(milliseconds) {
+            return (milliseconds / (1000 * 60 * 60)).toFixed(1);
+        }
+
+        function updateTimer() {
+            if (!startTimestamp || isPaused) return;
+
+            const elapsed = Date.now() - startTimestamp - pausedDuration;
+            timerDisplay.textContent = formatTime(elapsed);
+            
+            const hours = formatHours(elapsed);
+            hoursCountDisplay.textContent = hours;
+
+            // Update progress if target is set
+            if (targetHours > 0) {
+                const progress = Math.min((elapsed / (targetHours * 60 * 60 * 1000)) * 100, 100);
+                progressBar.style.width = `${progress}%`;
+                progressPercent.textContent = `${Math.floor(progress)}%`;
+
+                if (progress >= 100) {
+                    showMilestone('🎉', 'Goal achieved! Congratulations!');
+                    updateMotivation("You did it! Your dedication is inspiring!");
+                }
+            }
+
+            // Check for milestones
+            checkMilestones(parseFloat(hours));
+        }
+
+        function checkMilestones(hours) {
+            const hoursMilestone = Math.floor(hours);
+            if (milestones[hoursMilestone] && hoursMilestone > 0) {
+                const lastShown = parseInt(localStorage.getItem('lastMilestone') || '0');
+                if (hoursMilestone > lastShown) {
+                    showMilestone(milestones[hoursMilestone].icon, milestones[hoursMilestone].text);
+                    localStorage.setItem('lastMilestone', hoursMilestone.toString());
+                }
+            }
+        }
+
+        function showMilestone(icon, text) {
+            milestone.querySelector('.milestone-icon').textContent = icon;
+            milestoneText.textContent = text;
+            milestone.classList.add('visible');
+            
+            setTimeout(() => {
+                milestone.classList.remove('visible');
+            }, 5000);
+        }
+
+        function updateMotivation(customText = null) {
+            if (customText) {
+                motivationText.textContent = customText;
+            } else {
+                const randomQuote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
+                motivationText.textContent = randomQuote;
+            }
+            motivation.classList.add('visible');
+        }
+
+        function startTimer() {
+            if (!startTimestamp) {
+                // Check if custom start time is set
+                const customStart = customStartTimeInput.value;
+                const previousHours = parseFloat(previousTimeInput.value) || 0;
+                
+                if (customStart) {
+                    // Use custom start time
+                    startTimestamp = new Date(customStart).getTime();
+                    const customDate = new Date(customStart);
+                    startTimeDisplay.textContent = customDate.toLocaleTimeString('en-US', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                } else if (previousHours > 0) {
+                    // Calculate start time based on previous hours
+                    const previousMilliseconds = previousHours * 60 * 60 * 1000;
+                    startTimestamp = Date.now() - previousMilliseconds;
+                    const calculatedStart = new Date(startTimestamp);
+                    startTimeDisplay.textContent = calculatedStart.toLocaleTimeString('en-US', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                } else {
+                    // Normal start - current time
+                    startTimestamp = Date.now();
+                    const now = new Date();
+                    startTimeDisplay.textContent = now.toLocaleTimeString('en-US', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                }
+                
+                pausedDuration = 0;
+                localStorage.setItem('fastStartTime', startTimestamp.toString());
+                localStorage.setItem('lastMilestone', '0');
+                
+                // Clear the input fields after starting
+                previousTimeInput.value = '';
+                customStartTimeInput.value = '';
+            }
+
+            if (isPaused) {
+                pausedDuration += Date.now() - parseInt(localStorage.getItem('pauseTime'));
+                isPaused = false;
+            }
+
+            timerInterval = setInterval(updateTimer, 100);
+            timerDisplay.classList.add('active');
+
+            startBtn.style.display = 'none';
+            pauseBtn.style.display = 'block';
+            resetBtn.style.display = 'block';
+
+            updateMotivation();
+
+            // Rotate motivational quotes
+            setInterval(() => {
+                if (!isPaused) {
+                    updateMotivation();
+                }
+            }, 60000); // Change quote every minute
+        }
+
+        function pauseTimer() {
+            isPaused = true;
+            clearInterval(timerInterval);
+            timerDisplay.classList.remove('active');
+            pauseBtn.textContent = 'Resume';
+            localStorage.setItem('pauseTime', Date.now().toString());
+            
+            pauseBtn.onclick = resumeTimer;
+        }
+
+        function resumeTimer() {
+            startTimer();
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.onclick = pauseTimer;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            startTimestamp = null;
+            pausedDuration = 0;
+            isPaused = false;
+            timerDisplay.textContent = '00:00:00';
+            timerDisplay.classList.remove('active');
+            hoursCountDisplay.textContent = '0.0';
+            startTimeDisplay.textContent = '--:--';
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+
+            startBtn.style.display = 'block';
+            pauseBtn.style.display = 'none';
+            resetBtn.style.display = 'none';
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.onclick = pauseTimer;
+
+            localStorage.removeItem('fastStartTime');
+            localStorage.removeItem('pauseTime');
+            localStorage.removeItem('lastMilestone');
+
+            motivation.classList.remove('visible');
+            milestone.classList.remove('visible');
+        }
+
+        targetTimeInput.addEventListener('change', (e) => {
+            targetHours = parseFloat(e.target.value) || 0;
+            if (targetHours > 0) {
+                targetDisplay.textContent = `Target: ${targetHours} hours`;
+                progressSection.classList.add('visible');
+                showMilestone('🎯', `Goal set: ${targetHours} hours. You've got this!`);
+            } else {
+                progressSection.classList.remove('visible');
+            }
+        });
+
+        previousTimeInput.addEventListener('input', (e) => {
+            const hours = parseFloat(e.target.value);
+            if (hours > 0) {
+                // Clear custom start time if previous hours is entered
+                customStartTimeInput.value = '';
+                showMilestone('⏰', `Will start from ${hours} hours already fasted`);
+            }
+        });
+
+        customStartTimeInput.addEventListener('change', (e) => {
+            if (e.target.value) {
+                // Clear previous hours if custom time is entered
+                previousTimeInput.value = '';
+                const customDate = new Date(e.target.value);
+                const hoursAgo = (Date.now() - customDate.getTime()) / (1000 * 60 * 60);
+                showMilestone('📅', `Will start from ${customDate.toLocaleString()}`);
+            }
+        });
+
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to reset your fast?')) {
+                resetTimer();
+            }
+        });
+
+        // Load saved state on page load
+        window.addEventListener('load', () => {
+            const savedStart = localStorage.getItem('fastStartTime');
+            if (savedStart) {
+                startTimestamp = parseInt(savedStart);
+                const elapsed = Date.now() - startTimestamp;
+                const savedStartDate = new Date(startTimestamp);
+                startTimeDisplay.textContent = savedStartDate.toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                startTimer();
+            }
+
+            setTimeout(() => {
+                motivation.classList.add('visible');
+            }, 500);
+        });
+    </script>
+</body>
+</html>
